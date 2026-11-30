@@ -25,5 +25,5 @@ export function init() {
             window.location.href = finalUrl;
         }, 100);
 
-    }, 1000);
+    }, 5000);
 }

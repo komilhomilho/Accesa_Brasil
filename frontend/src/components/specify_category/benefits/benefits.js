@@ -16,7 +16,7 @@ const MAIN_TAGS = ['beneficios', 'dinheiro', 'cadastro'];
 const SUBCATEGORIES = [
     { 
         name: 'Aposentadorias e Auxílios (INSS)', 
-        tags: ['inss', 'aposentadoria', 'auxilio-doenca', 'incapacidade'] 
+        tags: ['inss', '', 'auxilio-doenca', 'incapacidade'] 
     },
     { 
         name: 'Assistência Social e Renda', 

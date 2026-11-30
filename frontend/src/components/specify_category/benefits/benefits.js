@@ -10,15 +10,18 @@ function normalizeText(text = '') {
 }
 
 // Categorias principais
-const MAIN_TAGS = ['beneficios', 'dinheiro'];
+const MAIN_TAGS = ['beneficios', 'dinheiro', 'cadastro'];
 
 // Subcategorias disponíveis
 const SUBCATEGORIES = [
-    { name: 'Programas Socias', tags: ['programas-sociais'] },
-    { name: 'PCD', tags: ['pcd'] },
-    { name: 'Moradia', tags: ['moradia'] },
-    { name: 'Educação', tags: ['educacao'] },
-    { name: 'Trabalho', tags: ['trabalho'] }
+    { 
+        name: 'Aposentadorias e Auxílios (INSS)', 
+        tags: ['inss', 'aposentadoria', 'auxilio-doenca', 'incapacidade'] 
+    },
+    { 
+        name: 'Assistência Social e Renda', 
+        tags: ['cadunico', 'cras', 'acolhimento', 'bpc-loas', 'programas-sociais'] 
+    }
 ];
 
 function getTags(item) {

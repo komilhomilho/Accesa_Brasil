@@ -1,101 +1,90 @@
+
 import model from '../../shared/models/link.model.js';
 import redis, { ensureRedis } from '../../config/redis.js';
 
 const VERSION_KEY = "mobile:check-update:version";
+const LAST_SYNC_KEY = "mobile:check-update:last-sync";
 const CACHE_TTL = 60 * 60 * 24;
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-});
+// Obtém a última atualização do MongoDB
+async function getDatabaseLastSync() {
+    const latest = await model.findOne({
+        historicoAtualizacoes: { $type: "date" }
+    })
+        .sort({ historicoAtualizacoes: -1 })
+        .select({ historicoAtualizacoes: 1 })
+        .lean()
+        .exec();
 
-function getDayKey() {
-    const parts = dateFormatter.formatToParts(new Date());
-    const date = Object.fromEntries(
-        parts.map(({ type, value }) => [type, value])
-    );
-    return `${date.year}-${date.month}-${date.day}`;
+    return latest?.historicoAtualizacoes
+        ? new Date(latest.historicoAtualizacoes).getTime()
+        : 0;
 }
 
-async function checkDatabase(lastSync) {
-    const response = await model.exists({
-        historicoAtualizacoes: {
-            $gt: lastSync
-        }
-    });
-
-    return response !== null;
-}
-
+// Invalida a versão do cache
 export async function invalidateChkUpdateCache() {
     try {
         if (await ensureRedis()) {
             await redis.incr(VERSION_KEY);
-            console.log.green("[Cache] Version Increment.");
+            console.log("[Cache] Version incremented.");
         }
     } catch (error) {
-        console.error("[Cache] Failed to invalidate:", error.message);
+        console.error("[Cache] Invalidation error:", error.message);
     }
 }
 
 export default async function chkUpdate(last_sync) {
-    const timestamp = Number(last_sync);
+    const clientLastSync = Number(last_sync);
 
     if (
         last_sync === null ||
         last_sync === undefined ||
         String(last_sync).trim() === "" ||
-        !Number.isFinite(timestamp) ||
-        !Number.isSafeInteger(timestamp) ||
-        timestamp < 0
+        !Number.isSafeInteger(clientLastSync) ||
+        clientLastSync < 0
     ) {
-        throw new Error(
-            "Invalid last_sync parameter. Expected Unix timestamp in milliseconds."
-        );
+        throw new Error("Invalid last_sync parameter.");
     }
 
-    const lastSync = new Date(timestamp);
+    let databaseLastSync;
 
-    const redisAvailable = await ensureRedis();
+    if (await ensureRedis()) {
+        try {
+            const version = await redis.get(VERSION_KEY) ?? "0";
+            const cacheKey = `${LAST_SYNC_KEY}:${version}`;
 
-    if (!redisAvailable) {
-        return await checkDatabase(lastSync);
-    }
+            const cached = await redis.get(cacheKey);
 
-    let cacheKey;
+            if (cached !== null) {
+                console.log("[Cache] HIT");
+                databaseLastSync = Number(cached);
+            } else {
+                console.log("[Cache] MISS");
 
-    try {
-        const version = await redis.get(VERSION_KEY) ?? "0";
+                databaseLastSync = await getDatabaseLastSync();
 
-        cacheKey = `mobile:check-update:${version}:${timestamp}:${getDayKey()}`;
+                await redis.set(
+                    cacheKey,
+                    String(databaseLastSync),
+                    { EX: CACHE_TTL }
+                );
 
-        const cached = await redis.get(cacheKey);
+                console.log("[Cache] Saved:", databaseLastSync);
+            }
 
-        if (cached !== null) {
-            console.log.gray("[Cache] hit");
-            return cached === "1";
+        } catch (error) {
+            console.error("[Cache] Error:", error.message);
+            databaseLastSync = await getDatabaseLastSync();
         }
-
-        console.log.yellow("[Cache] miss");
-
-    } catch (error) {
-        console.error("[Cache] Read error:", error.message);
-        return await checkDatabase(lastSync);
+    } else {
+        databaseLastSync = await getDatabaseLastSync();
     }
 
-    const isUpdate = await checkDatabase(lastSync);
+    const isUpdate = clientLastSync < databaseLastSync;
 
-    try {
-        await redis.set(
-            cacheKey,
-            isUpdate ? "1" : "0",
-            { EX: CACHE_TTL }
-        );
-    } catch (error) {
-        console.error("[Cache] Save error:", error.message);
-    }
+    console.log("[Sync] Client last_sync:", clientLastSync);
+    console.log("[Sync] Database last_sync:", databaseLastSync);
+    console.log("[Sync] Is update:", isUpdate);
 
     return isUpdate;
 }

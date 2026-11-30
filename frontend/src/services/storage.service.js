@@ -1,3 +1,4 @@
+
 const KEYS = {
     DATA: '@accela:data',
     LAST_SYNC: '@accela:last_sync',
@@ -6,7 +7,14 @@ const KEYS = {
 
 function getLastSync() {
     const data = localStorage.getItem(KEYS.LAST_SYNC);
-    return data ? Number(data) : 0;
+
+    if (!data) return 0;
+
+    const timestamp = Number(data);
+
+    return Number.isSafeInteger(timestamp) && timestamp >= 0
+        ? timestamp
+        : 0;
 }
 
 function getLocalData() {
@@ -14,12 +22,49 @@ function getLocalData() {
     return data ? JSON.parse(data) : [];
 }
 
-function saveNewData(newData) {
-    console.log('[storage] Trying to save');
-    if (!newData || newData.length === 0) return;
+function saveNewData(newData, lastSync) {
+    console.log('[Storage] Trying to save...');
 
-    localStorage.setItem(KEYS.DATA, JSON.stringify(newData));
-    localStorage.setItem(KEYS.LAST_SYNC, Date.now().toString());
+    if (!Array.isArray(newData) || newData.length === 0) {
+        return;
+    }
+
+    const currentData = getLocalData();
+
+    // Mantém os links antigos e atualiza os modificados
+    const linksMap = new Map(
+        currentData.map(item => [
+            String(item._id ?? item.url),
+            item
+        ])
+    );
+
+    newData.forEach(item => {
+        const key = String(item._id ?? item.url);
+        linksMap.set(key, item);
+    });
+
+    const mergedData = Array.from(linksMap.values());
+
+    // Primeiro persiste os dados
+    localStorage.setItem(
+        KEYS.DATA,
+        JSON.stringify(mergedData)
+    );
+
+    // Depois atualiza o timestamp
+    const timestamp = Number(lastSync);
+
+    if (Number.isSafeInteger(timestamp) && timestamp >= 0) {
+        localStorage.setItem(
+            KEYS.LAST_SYNC,
+            timestamp.toString()
+        );
+    }
+
+    console.log('[Storage] Saved:', newData.length);
+    console.log('[Storage] Total local links:', mergedData.length);
+    console.log('[Storage] Last sync:', timestamp);
 }
 
 function storageClickLink(title, url) {
@@ -27,8 +72,8 @@ function storageClickLink(title, url) {
     let historyArray = savedHistory ? JSON.parse(savedHistory) : [];
 
     const newRecord = {
-        title: title,
-        url: url,
+        title,
+        url,
         accessDate: new Date().toISOString()
     };
 
@@ -46,4 +91,10 @@ function getHistory() {
     return savedHistory ? JSON.parse(savedHistory) : [];
 }
 
-export default { getLastSync, getLocalData, saveNewData, storageClickLink, getHistory };
+export default {
+    getLastSync,
+    getLocalData,
+    saveNewData,
+    storageClickLink,
+    getHistory
+};

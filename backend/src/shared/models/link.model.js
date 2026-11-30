@@ -21,7 +21,7 @@ const linkSchema = new Schema({
         type: [String],
         default: []
     },
-    lastUpdated: {
+    historicoAtualizacoes: {
         type: Date,
         default: Date.now
     }
@@ -29,7 +29,7 @@ const linkSchema = new Schema({
 { collection: 'link' });
 
 linkSchema.index({ tags: 1 });
-linkSchema.index({ lastUpdated: 1 });
+linkSchema.index({ historicoAtualizacoes: 1 });
 
 const Link = model('link', linkSchema);
 

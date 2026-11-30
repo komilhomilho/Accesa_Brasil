@@ -51,23 +51,46 @@ async function switchPage(pageId, registerHistory = true) {
     }
 }
 
+
 async function initializeApp() {
-    const lastDate = storageService.getLastSync();
+    try {
+        // Recupera a última sincronização local
+        const lastDate = storageService.getLastSync();
 
-    console.log(`Checking for updates since: ${lastDate}`);
-    const apiResponse = await mobileService.syncData(lastDate);
-    console.log(apiResponse);
+        console.log(`[App] Checking updates since: ${lastDate}`);
 
-    if (apiResponse && apiResponse.data.links && apiResponse.data.links.length > 0) {
-        console.log(`Found ${apiResponse.data.links.length} new links.`);
-        storageService.saveNewData(apiResponse.data.links);
-    } else {
-        console.log("The app is already up to date.");
+        // Verifica e sincroniza
+        const result = await mobileService.syncData(lastDate);
+
+        if (result && result.links.length > 0) {
+
+            console.log(`[App] Found ${result.links.length} updated links.`);
+
+            // Salva os links e o novo timestamp
+            storageService.saveNewData(
+                result.links,
+                result.lastSync
+            );
+
+        } else {
+            console.log("[App] Already up to date.");
+        }
+
+        // Recupera todos os dados locais
+        const allLocalData = storageService.getLocalData();
+
+        console.log("[App] Local data ready:", allLocalData);
+
+    } catch (error) {
+        console.error("[App] Initialization/synchronization error:", error);
+
+        // Mesmo sem conexão, mantém os dados locais disponíveis
+        const allLocalData = storageService.getLocalData();
+
+        console.log("[App] Using local data:", allLocalData);
     }
-
-    const allLocalData = storageService.getLocalData();
-    console.log("Local data ready for display:", allLocalData);
 }
+
 
 const buttons = document.querySelectorAll('.bottom-nav .nav-link');
 

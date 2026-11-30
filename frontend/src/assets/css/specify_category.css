@@ -1,31 +1,38 @@
+/* 🔹 Container principal exclusivo da página de especificação */
 .specify-category {
     display: flex;
     flex-direction: column;
     align-items: center;
-
     width: 100%;
     min-height: 100dvh;
     padding: 20px 15px;
     box-sizing: border-box;
+    overflow-x: hidden;
 }
 
+/* 🔹 Padroniza a largura máxima rigorosa de 500px para os blocos principais */
+.specify-header,
+.specify-search,
+.specify-container {
+    width: 100%;
+    max-width: 500px;
+    box-sizing: border-box;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* 🔹 Cabeçalho mantido exatamente como o seu original */
 .specify-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-
-    width: 100%;
-    max-width: 500px;
     min-height: 90px;
     padding: 20px 25px;
-
     background-color: #72101D;
     color: white;
     border-radius: 12px;
-
     font-size: 1.25rem; 
     font-weight: bold;
-    box-sizing: border-box;
 }
 
 .specify-header span {
@@ -42,10 +49,9 @@
     color: white;
 }
 
+/* 🔹 Barra de pesquisa */
 .specify-search {
-    width: 100%;
-    max-width: 500px;
-    margin: 35px auto 0;
+    margin-top: 35px;
 }
 
 .specify-search .input-group-text {
@@ -62,31 +68,71 @@
     border-radius: 0 10px 10px 0;
 }
 
+/* 🔹 Container dos Acordeões */
 .specify-container {
     display: flex;
     flex-direction: column;
-    align-items: center;
-
-    width: 100%;
-    max-width: 500px;
     gap: 12px;
     margin-top: 25px;
 }
 
-.specify-card {
-    width: 90%;
-    min-height: 45px;
-    padding: 10px 15px;
+/* 🔹 Força os itens do acordeão a respeitarem 100% da largura do container (500px) */
+.specify-container .accordion-item {
+    width: 100% !important;
+    max-width: 100% !important;
+    background-color: transparent;
+    border: none;
+    box-sizing: border-box;
+}
 
+.specify-container .accordion-button {
+    width: 100% !important;
+    max-width: 100% !important;
+    background-color: #72101D;
+    color: white;
+    border-radius: 12px !important;
+    box-sizing: border-box;
+    box-shadow: none !important;
+}
+
+.specify-container .accordion-button:not(.collapsed) {
+    background-color: #590c16;
+    color: white;
+}
+
+.specify-container .accordion-body {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 10px 0 !important;
+    box-sizing: border-box;
+}
+
+/* 🔹 Botões internos dos serviços (dentro dos acordeões) com largura idêntica */
+.specify-container .accordion-body .btn,
+.specify-container .btn-outline-danger {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border-radius: 12px;
+    text-align: left;
+    padding: 12px 18px;
+    white-space: normal;
+    word-break: break-word;
+}
+
+/* 🔹 Cards avulsos (caso existam) */
+.specify-card {
+    width: 100%;
+    min-height: 45px;
+    padding: 12px 18px;
     background-color: #72101D;
     color: white;
     border: none;
     border-radius: 12px;
-
     font-size: 1rem; 
     text-align: left;
     cursor: pointer;
-
+    box-sizing: border-box;
     transition: background-color 0.2s ease;
 }
 
@@ -94,28 +140,29 @@
     background-color: #590c16;
 }
 
+/* 🔹 Responsividade para celulares */
 @media (max-width: 480px) {
     .specify-category {
-        padding: 20px 15px;
+        padding: 15px 10px;
     }
 
     .specify-header {
-        min-height: 85px;
-        padding: 18px 20px;
+        min-height: 75px;
+        padding: 15px 20px;
         font-size: 1.125rem; 
     }
 
     .specify-icon {
-        font-size: 2.25rem; 
+        font-size: 2rem; 
     }
 
     .specify-search {
-        margin-top: 30px;
+        margin-top: 25px;
     }
 
     .specify-card {
         min-height: 40px;
-        padding: 8px 12px;
-        font-size: 1rem; 
+        padding: 10px 15px;
+        font-size: 0.95rem; 
     }
 }

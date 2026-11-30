@@ -1,4 +1,48 @@
+
 import storageService from '../../../services/storage.service.js';
+
+function normalizeText(text = '') {
+    return String(text)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+// Categorias principais
+const MAIN_TAGS = ['beneficios', 'dinheiro', 'cadastro'];
+
+// Subcategorias disponíveis
+const SUBCATEGORIES = [
+    { 
+        name: 'Aposentadorias e Auxílios (INSS)', 
+        tags: ['inss', 'aposentadoria', 'auxilio-doenca', 'incapacidade'] 
+    },
+    { 
+        name: 'Assistência Social e Renda', 
+        tags: ['cadunico', 'cras', 'acolhimento', 'bpc-loas', 'programas-sociais'] 
+    }
+];
+
+function getTags(item) {
+    if (Array.isArray(item.tags)) {
+        return item.tags.map(normalizeText);
+    }
+
+    return [];
+}
+
+function getTitle(item) {
+    return item.name || item.nome || item.title || item.titulo || 'Serviço sem título';
+}
+
+function getDescription(item) {
+    return item.description || item.desc || '';
+}
+
+function getUrl(item) {
+    return item.url || '';
+}
 
 export function init() {
     const container = document.querySelector('.specify-container');
@@ -8,96 +52,145 @@ export function init() {
 
     const allData = storageService.getLocalData();
 
+    // Recupera somente os links da categoria Benefícios
     const benefitsData = allData.filter(item => {
-        let tagsText = '';
+        const tags = getTags(item);
 
-        if (Array.isArray(item.tags)) {
-            tagsText = item.tags.join(' ').toLowerCase();
-        } else {
-            tagsText = (item.tag || item.categoria || item.category || '').toLowerCase();
-        }
-
-        return tagsText.includes('beneficio') || tagsText.includes('dinheiro');
+        return MAIN_TAGS.some(tag => tags.includes(tag));
     });
 
-    function renderCategoryResults(itemsToRender) {
-        container.innerHTML = '';
+    function createLinkButton(item) {
+        const button = document.createElement('button');
 
-        if (!itemsToRender || itemsToRender.length === 0) {
-            container.innerHTML = '<p class="text-muted text-center mt-4" role="status">Nenhum serviço encontrado nesta categoria.</p>';
-            return;
+        button.type = 'button';
+        button.className = 'btn btn-outline-danger text-start w-100';
+
+        const title = getTitle(item);
+        const description = getDescription(item);
+        const url = getUrl(item);
+
+        button.textContent = title;
+
+        if (description) {
+            button.title = description;
         }
 
-        const sortedItems = [...itemsToRender].sort((a, b) => {
-            const titleA = a.titulo || a.title || a.nome || a.name || '';
-            const titleB = b.titulo || b.title || b.nome || b.name || '';
-            return titleA.localeCompare(titleB);
+        let validUrl = false;
+
+        try {
+            const parsedUrl = new URL(url);
+            validUrl = ['http:', 'https:'].includes(parsedUrl.protocol);
+        } catch {
+            validUrl = false;
+        }
+
+        if (!validUrl) {
+            button.disabled = true;
+            return button;
+        }
+
+        button.addEventListener('click', () => {
+            storageService.storageClickLink(title, url);
+
+            sessionStorage.setItem('redirectTarget', url);
+
+            window.switchPage('redirect');
         });
 
-        sortedItems.forEach(item => {
-            const cardElement = document.createElement('div');
-
-            cardElement.classList.add('custom-card', 'shadow-sm', 'p-3', 'mb-3', 'rounded', 'w-100');
-
-            cardElement.style.cursor = 'pointer';
-            cardElement.style.maxWidth = '100%';
-            cardElement.style.overflow = 'hidden';
-            cardElement.style.backgroundColor = '#72101D';
-            cardElement.style.color = 'white';
-
-            const displayTitle = item.titulo || item.title || item.nome || item.name || 'Serviço sem título';
-            const displayUrl = item.url || item.link || '#';
-
-            // Accessibility attributes
-            cardElement.setAttribute('role', 'button');
-            cardElement.setAttribute('tabindex', '0');
-            cardElement.setAttribute('aria-label', `Acessar serviço: ${displayTitle}`);
-
-            cardElement.innerHTML = `
-                <div aria-hidden="true" style="min-width: 0; width: 100%;">
-                    <h5 class="mb-1 text-truncate" style="color: white; width: 100%;">${displayTitle}</h5>
-                    <p class="mb-0 small text-truncate" style="color: #e0e0e0; width: 100%;">${displayUrl}</p>
-                </div>
-            `;
-
-            // Click action (mouse/touch)
-            cardElement.addEventListener('click', () => {
-                if (displayUrl && displayUrl !== '#') {
-                    storageService.storageClickLink(displayTitle, displayUrl);
-                    sessionStorage.setItem('redirectTarget', displayUrl);
-                    window.switchPage('redirect');
-                }
-            });
-
-            // Keyboard action (Enter or Space)
-            cardElement.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    cardElement.click();
-                }
-            });
-
-            container.appendChild(cardElement);
-        });
+        return button;
     }
 
-    renderCategoryResults(benefitsData);
+    function renderCategoryResults(searchTerm = '') {
+        container.innerHTML = '';
+        container.classList.add('accordion');
 
-    if (searchInput) {
-        searchInput.addEventListener('input', (event) => {
-            const searchTerm = event.target.value.toLowerCase().trim();
+        const normalizedSearch = normalizeText(searchTerm);
 
-            if (searchTerm === '') {
-                renderCategoryResults(benefitsData);
-                return;
-            }
+        let totalServices = 0;
 
-            const filteredResults = benefitsData.filter(item => {
-                const title = (item.titulo || item.title || item.nome || item.name || '').toLowerCase();
-                return title.includes(searchTerm);
+        SUBCATEGORIES.forEach(subcategory => {
+            const subcategoryTags = subcategory.tags.map(normalizeText);
+
+            // Seleciona os serviços pertencentes à subcategoria
+            const matchingLinks = benefitsData.filter(item => {
+                const tags = getTags(item);
+
+                const belongsToSubcategory = subcategoryTags.some(
+                    tag => tags.includes(tag)
+                );
+
+                if (!belongsToSubcategory) return false;
+
+                if (!normalizedSearch) return true;
+
+                const searchableText = normalizeText([
+                    getTitle(item),
+                    getDescription(item),
+                    ...tags
+                ].join(' '));
+
+                return searchableText.includes(normalizedSearch);
             });
 
-            renderCategoryResults(filteredResults);
+            // Não exibe subcategorias sem serviços
+            if (matchingLinks.length === 0) return;
+
+            totalServices += matchingLinks.length;
+
+            // Cria o acordeão da subcategoria
+            const details = document.createElement('details');
+
+            details.className = 'accordion-item';
+            details.setAttribute('name', 'benefitsAccordion');
+
+            const summary = document.createElement('summary');
+
+            summary.className =
+                'accordion-header accordion-button cor_vermelha';
+
+            summary.textContent =
+                `${subcategory.name} (${matchingLinks.length})`;
+
+            // Conteúdo do acordeão
+            const body = document.createElement('div');
+            body.className = 'accordion-body';
+
+            const linksContainer = document.createElement('div');
+            linksContainer.className = 'd-grid gap-2';
+
+            // Ordena os serviços alfabeticamente
+            matchingLinks.sort((a, b) =>
+                getTitle(a).localeCompare(getTitle(b), 'pt-BR')
+            );
+
+            matchingLinks.forEach(item => {
+                linksContainer.appendChild(createLinkButton(item));
+            });
+
+            body.appendChild(linksContainer);
+
+            details.appendChild(summary);
+            details.appendChild(body);
+
+            container.appendChild(details);
         });
+
+        if (totalServices === 0) {
+            container.innerHTML = `
+                <p class="text-muted text-center mt-4" role="status">
+                    Nenhum serviço encontrado nesta categoria.
+                </p>
+            `;
+        }
+    }
+
+    // Renderização inicial
+    renderCategoryResults();
+
+    // Pesquisa
+    if (searchInput) {
+        searchInput.oninput = event => {
+            renderCategoryResults(event.target.value);
+        };
     }
 }

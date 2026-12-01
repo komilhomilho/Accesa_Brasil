@@ -25,10 +25,30 @@ export function init() {
         const displayUrl = item.url || '#';
 
         cardElement.innerHTML = `
-            <h5 class="mb-1">${displayTitle}</h5>
-            <p class="mb-0 small text-primary text-truncate">${displayUrl}</p>
-            <small class="text-muted"><i class="bi bi-clock"></i> Acessado em: ${formattedDate}</small>
+            <div style="display: flex; align-items: center; width: 100%;">
+                <div style="flex: 1 1 0; min-width: 0; overflow: hidden;">
+                    <h5 class="mb-1 text-truncate">${displayTitle}</h5>
+                    <p class="mb-0 small text-primary text-truncate">${displayUrl}</p>
+                    <small style="color: rgba(255, 255, 255, 0.75);"><i class="bi bi-clock"></i> Acessado em: ${formattedDate}</small>
+                </div>
+                <button type="button" class="btn-like ms-2" aria-label="Favoritar link">
+                    <i class="bi ${storageService.isFavorite(displayUrl) ? 'bi-heart-fill' : 'bi-heart'}"></i>
+                </button>
+            </div>
         `;
+
+        const likeBtn = cardElement.querySelector('.btn-like');
+        if (likeBtn) {
+            if (storageService.isFavorite(displayUrl)) likeBtn.classList.add('liked');
+
+            likeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const nowFav = storageService.toggleFavorite(displayTitle, displayUrl);
+                const icon = likeBtn.querySelector('i');
+                icon.className = nowFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+                likeBtn.classList.toggle('liked', nowFav);
+            });
+        }
 
         cardElement.addEventListener('click', () => {
             sessionStorage.setItem('redirectTarget', displayUrl);

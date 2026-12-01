@@ -11,6 +11,13 @@
   gap: 12px;
   padding-top: 15px;
 }
+
+#searchResults {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
 .custom-card {
   background-color: #72101D !important; 
   color: #ffffff !important;           

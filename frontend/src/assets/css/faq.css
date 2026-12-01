@@ -7,6 +7,14 @@ body {
     -ms-overflow-style: none !important;
 }
 
+#accordionExample {
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 0 14px;
+    box-sizing: border-box;
+}
+
 .accordion {
     display: flex;
     flex-direction: column;

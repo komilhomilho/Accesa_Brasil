@@ -2,7 +2,8 @@
 const KEYS = {
     DATA: '@accela:data',
     LAST_SYNC: '@accela:last_sync',
-    HISTORY: 'linkHistory'
+    HISTORY: 'linkHistory',
+    FAVORITES: '@accela:favorites'
 };
 
 function getLastSync() {
@@ -91,10 +92,47 @@ function getHistory() {
     return savedHistory ? JSON.parse(savedHistory) : [];
 }
 
+// --- Favorites ---
+
+function getFavorites() {
+    const data = localStorage.getItem(KEYS.FAVORITES);
+    return data ? JSON.parse(data) : [];
+}
+
+function isFavorite(url) {
+    return getFavorites().some(fav => fav.url === url);
+}
+
+function toggleFavorite(title, url) {
+    const favorites = getFavorites();
+    const index = favorites.findIndex(fav => fav.url === url);
+
+    if (index !== -1) {
+        // Remove from favorites
+        favorites.splice(index, 1);
+        localStorage.setItem(KEYS.FAVORITES, JSON.stringify(favorites));
+        return false; // not favorite anymore
+    }
+
+    // Add to favorites
+    favorites.unshift({ title, url, savedAt: new Date().toISOString() });
+    localStorage.setItem(KEYS.FAVORITES, JSON.stringify(favorites));
+    return true; // is now a favorite
+}
+
+function removeFavorite(url) {
+    const favorites = getFavorites().filter(fav => fav.url !== url);
+    localStorage.setItem(KEYS.FAVORITES, JSON.stringify(favorites));
+}
+
 export default {
     getLastSync,
     getLocalData,
     saveNewData,
     storageClickLink,
-    getHistory
+    getHistory,
+    getFavorites,
+    isFavorite,
+    toggleFavorite,
+    removeFavorite
 };

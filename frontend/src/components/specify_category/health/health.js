@@ -1,100 +1,169 @@
 import storageService from '../../../services/storage.service.js';
 
+function normalizeText(text = '') {
+    return String(text)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+const MAIN_TAGS = ['saude'];
+
+function getTags(item) {
+    if (Array.isArray(item.tags)) {
+        return item.tags.map(normalizeText);
+    }
+    const fallback = item.tag || item.categoria || item.category || '';
+    return fallback ? [normalizeText(fallback)] : [];
+}
+
+function getTitle(item) {
+    return item.name || item.nome || item.title || item.titulo || 'Serviço sem título';
+}
+
+function getDescription(item) {
+    return item.description || item.desc || '';
+}
+
+function getUrl(item) {
+    return item.url || item.link || '#';
+}
+
 export function init() {
     const container = document.querySelector('.specify-container');
     const searchInput = document.querySelector('.specify-search input');
 
     if (!container) return;
 
-    const allData = storageService.getLocalData();
+    const allData = storageService.getLocalData() || [];
 
     const healthData = allData.filter(item => {
-        let tagsText = '';
-
-        if (Array.isArray(item.tags)) {
-            tagsText = item.tags.join(' ').toLowerCase();
-        } else {
-            tagsText = (item.tag || item.categoria || item.category || '').toLowerCase();
-        }
-
-        return tagsText.includes('saude');
+        const tags = getTags(item);
+        return MAIN_TAGS.some(tag => tags.includes(tag));
     });
 
-    function renderCategoryResults(itemsToRender) {
-        container.innerHTML = '';
+    function createLinkButton(item) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'link-item-wrapper';
 
-        if (!itemsToRender || itemsToRender.length === 0) {
-            container.innerHTML = '<p class="text-muted text-center mt-4" role="status">Nenhum serviço encontrado nesta categoria.</p>';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-danger text-start w-100';
+
+        const title = getTitle(item);
+        const description = getDescription(item);
+        const url = getUrl(item);
+
+        button.textContent = title;
+
+        if (description) {
+            button.title = description;
+        }
+
+        let validUrl = false;
+        try {
+            const parsedUrl = new URL(url);
+            validUrl = ['http:', 'https:'].includes(parsedUrl.protocol);
+        } catch {
+            validUrl = false;
+        }
+
+        if (!validUrl) {
+            button.disabled = true;
+            wrapper.appendChild(button);
+            return wrapper;
+        }
+
+        button.addEventListener('click', () => {
+            storageService.storageClickLink(title, url);
+            sessionStorage.setItem('redirectTarget', url);
+            window.switchPage('redirect');
+        });
+
+        // Like / favorite button
+        const likeBtn = document.createElement('button');
+        likeBtn.type = 'button';
+        likeBtn.className = 'btn-like';
+        likeBtn.setAttribute('aria-label', 'Favoritar link');
+
+        const heartIcon = document.createElement('i');
+        const isFav = storageService.isFavorite(url);
+        heartIcon.className = isFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+        likeBtn.appendChild(heartIcon);
+
+        if (isFav) likeBtn.classList.add('liked');
+
+        likeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nowFav = storageService.toggleFavorite(title, url);
+            heartIcon.className = nowFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+            likeBtn.classList.toggle('liked', nowFav);
+        });
+
+        wrapper.appendChild(button);
+        wrapper.appendChild(likeBtn);
+        return wrapper;
+    }
+
+    function renderCategoryResults(searchTerm = '') {
+        container.innerHTML = '';
+        container.classList.add('accordion');
+
+        const normalizedSearch = normalizeText(searchTerm);
+
+        const matchingLinks = healthData.filter(item => {
+            if (!normalizedSearch) return true;
+
+            const searchableText = normalizeText([
+                getTitle(item),
+                getDescription(item),
+                ...getTags(item)
+            ].join(' '));
+
+            return searchableText.includes(normalizedSearch);
+        });
+
+        if (matchingLinks.length === 0) {
+            container.innerHTML = `
+                <p class="text-muted text-center mt-4" role="status">
+                    Nenhum serviço encontrado nesta categoria.
+                </p>
+            `;
             return;
         }
 
-        const sortedItems = [...itemsToRender].sort((a, b) => {
-            const titleA = a.titulo || a.title || a.nome || a.name || '';
-            const titleB = b.titulo || b.title || b.nome || b.name || '';
-            return titleA.localeCompare(titleB);
+        const details = document.createElement('details');
+        details.className = 'accordion-item';
+        details.setAttribute('name', 'healthAccordion');
+
+        const summary = document.createElement('summary');
+        summary.className = 'accordion-header accordion-button cor_vermelha';
+        summary.textContent = `Serviços de Saúde (${matchingLinks.length})`;
+
+        const body = document.createElement('div');
+        body.className = 'accordion-body';
+
+        const linksContainer = document.createElement('div');
+        linksContainer.className = 'd-grid gap-2';
+
+        matchingLinks.sort((a, b) => getTitle(a).localeCompare(getTitle(b), 'pt-BR'));
+
+        matchingLinks.forEach(item => {
+            linksContainer.appendChild(createLinkButton(item));
         });
 
-        sortedItems.forEach(item => {
-            const cardElement = document.createElement('div');
-
-            cardElement.classList.add('custom-card', 'shadow-sm', 'p-3', 'mb-3', 'rounded', 'w-100');
-
-            cardElement.style.cursor = 'pointer';
-            cardElement.style.maxWidth = '100%';
-            cardElement.style.overflow = 'hidden';
-            cardElement.style.backgroundColor = '#72101D';
-            cardElement.style.color = 'white';
-
-            const displayTitle = item.titulo || item.title || item.nome || item.name || 'Serviço sem título';
-            const displayUrl = item.url || item.link || '#';
-
-            cardElement.setAttribute('role', 'button');
-            cardElement.setAttribute('tabindex', '0');
-            cardElement.setAttribute('aria-label', `Acessar serviço: ${displayTitle}`);
-
-            cardElement.innerHTML = `
-                <div aria-hidden="true" style="min-width: 0; width: 100%;">
-                    <h5 class="mb-1 text-truncate" style="color: white; width: 100%;">${displayTitle}</h5>
-                    <p class="mb-0 small text-truncate" style="color: #e0e0e0; width: 100%;">${displayUrl}</p>
-                </div>
-            `;
-
-            cardElement.addEventListener('click', () => {
-                if (displayUrl && displayUrl !== '#') {
-                    storageService.storageClickLink(displayTitle, displayUrl);
-                    sessionStorage.setItem('redirectTarget', displayUrl);
-                    window.switchPage('redirect');
-                }
-            });
-
-            cardElement.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    cardElement.click();
-                }
-            });
-
-            container.appendChild(cardElement);
-        });
+        body.appendChild(linksContainer);
+        details.appendChild(summary);
+        details.appendChild(body);
+        container.appendChild(details);
     }
 
-    renderCategoryResults(healthData);
+    renderCategoryResults();
 
     if (searchInput) {
-        searchInput.addEventListener('input', (event) => {
-            const searchTerm = event.target.value.toLowerCase().trim();
-
-            if (searchTerm === '') {
-                renderCategoryResults(healthData);
-                return;
-            }
-
-            const filteredResults = healthData.filter(item => {
-                const title = (item.titulo || item.title || item.nome || item.name || '').toLowerCase();
-                return title.includes(searchTerm);
-            });
-
-            renderCategoryResults(filteredResults);
-        });
+        searchInput.oninput = event => {
+            renderCategoryResults(event.target.value);
+        };
     }
 }

@@ -80,7 +80,7 @@
 .specify-container .accordion-item {
     width: 100% !important;
     max-width: 100% !important;
-    background-color: transparent;
+    background-color: transparent !important;
     border: none;
     box-sizing: border-box;
 }
@@ -103,21 +103,36 @@
 .specify-container .accordion-body {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 10px 0 !important;
+    padding: 12px 14px !important;
     box-sizing: border-box;
+    background-color: #ffffff !important;
+}
+
+body.bg-1 .specify-container .accordion-body {
+    background-color: #1c1c1e !important;
 }
 
 /* 🔹 Botões internos dos serviços (dentro dos acordeões) com largura idêntica */
-.specify-container .accordion-body .btn,
-.specify-container .btn-outline-danger {
+.specify-container .accordion-body .btn:not(.btn-like),
+.specify-container .btn-outline-danger:not(.btn-like) {
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
+    background-color: #72101D !important;
+    border-color: #72101D !important;
+    color: #FFFFFF !important;
     border-radius: 12px;
     text-align: left;
-    padding: 12px 18px;
+    padding: 12px 48px 12px 18px;
     white-space: normal;
     word-break: break-word;
+}
+
+.specify-container .accordion-body .btn:not(.btn-like):hover,
+.specify-container .btn-outline-danger:not(.btn-like):hover {
+    background-color: #590c16 !important;
+    border-color: #590c16 !important;
+    color: #FFFFFF !important;
 }
 
 /* 🔹 Cards avulsos (caso existam) */

@@ -268,3 +268,10 @@ input {
 .bottom-nav .nav-link i {
     pointer-events: none;
 }
+
+#historyResults {
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}

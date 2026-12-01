@@ -1,16 +1,131 @@
+/* ===== Link wrapper with heart inside the box ===== */
+
+.link-item-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.specify-container .accordion-body .d-grid,
+#favoritesContainer .d-grid {
+  gap: 14px !important;
+}
+
+.link-item-wrapper .btn-like {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.link-item-wrapper .btn-like:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-50%) scale(1.15);
+  color: #ffffff;
+}
+
+.link-item-wrapper .btn-like.liked {
+  background: transparent;
+  color: #ff4d6d;
+}
+
+.link-item-wrapper .btn-like.liked i {
+  color: #ff4d6d;
+}
+
+/* ===== Like / Favorite button (shared across all pages) ===== */
+
+.btn-like {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1rem;
+  border: 1px solid #72101D;
+  color: #72101D;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.btn-like:hover {
+  background-color: rgba(114, 16, 29, 0.1);
+  transform: scale(1.15);
+}
+
+.btn-like.liked {
+  color: #72101D;
+  background-color: rgba(114, 16, 29, 0.12);
+}
+
+.btn-like.liked i {
+  color: #72101D;
+}
+
+/* Health page variant (white icon on dark card) */
+.btn-like-health {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: white;
+  background: transparent;
+}
+
+.btn-like-health:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.btn-like-health.liked {
+  color: white;
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.btn-like-health.liked i {
+  color: white;
+}
+
+/* ===== Favorites page ===== */
+
+.favorites-section {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding-top: 20px;
+  box-sizing: border-box;
+}
+
 .savedItem { 
   background-color: #72101D; 
-  border: 1px solid rgba(255, 255, 255, 0.15); 
+  border: 1px solid #72101D; 
   color: #FFFFFF; 
+  border-radius: 12px;
+  padding: 12px 48px 12px 18px;
 } 
 
 .savedItem:hover { 
-  background-color: rgba(255, 255, 255, 0.18); 
+  background-color: #590c16; 
+  border-color: #590c16;
+  color: #FFFFFF;
 } 
 
-.savedItem .icon-coracao::before { 
-  content: "\F415"; 
-} 
+.favorite-item {
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.favorites-empty {
+  padding: 2rem 1rem;
+}
 
 .resultSearch { 
   background-color: #72101D; 

@@ -63,6 +63,9 @@ export function init() {
     });
 
     function createLinkButton(item) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'link-item-wrapper';
+
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'btn btn-outline-danger text-start w-100';
@@ -87,7 +90,8 @@ export function init() {
 
         if (!validUrl) {
             button.disabled = true;
-            return button;
+            wrapper.appendChild(button);
+            return wrapper;
         }
 
         button.addEventListener('click', () => {
@@ -96,7 +100,29 @@ export function init() {
             window.switchPage('redirect');
         });
 
-        return button;
+        // Like / favorite button
+        const likeBtn = document.createElement('button');
+        likeBtn.type = 'button';
+        likeBtn.className = 'btn-like';
+        likeBtn.setAttribute('aria-label', 'Favoritar link');
+
+        const heartIcon = document.createElement('i');
+        const isFav = storageService.isFavorite(url);
+        heartIcon.className = isFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+        likeBtn.appendChild(heartIcon);
+
+        if (isFav) likeBtn.classList.add('liked');
+
+        likeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nowFav = storageService.toggleFavorite(title, url);
+            heartIcon.className = nowFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+            likeBtn.classList.toggle('liked', nowFav);
+        });
+
+        wrapper.appendChild(button);
+        wrapper.appendChild(likeBtn);
+        return wrapper;
     }
 
     function renderCategoryResults(searchTerm = '') {

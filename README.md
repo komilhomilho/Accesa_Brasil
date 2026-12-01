@@ -1,6 +1,6 @@
-# Accesa Brasil
+# Acessa Brasil
 
-**Accesa Brasil** é uma plataforma web desenvolvida para centralizar e facilitar o acesso a links de serviços públicos, benefícios sociais e informações essenciais para famílias e cuidadores. O sistema prioriza a acessibilidade e oferece suporte dedicado a pacientes e parceiros da AACD.
+**Acessa Brasil** é uma plataforma web desenvolvida para centralizar e facilitar o acesso a links de serviços públicos, benefícios sociais e informações essenciais para famílias e cuidadores. O sistema prioriza a acessibilidade e oferece suporte dedicado a pacientes e parceiros da AACD.
 
 A aplicação reúne serviços oficiais do governo e das prefeituras (saúde, transporte, documentação e benefícios) em uma interface única, leve e otimizada para dispositivos móveis.
 
@@ -36,7 +36,7 @@ A aplicação reúne serviços oficiais do governo e das prefeituras (saúde, tr
 
 ## Estrutura do Projeto
 ```
-Accesa_Brasil/
+Acessa_Brasil/
 ├── backend/
 │   ├── src/
 │   │   ├── config/
@@ -134,8 +134,8 @@ Coleção: `link`
 
 1. **Clone o repositório**
    ```bash
-   git clone https://github.com/alexpietro2007/AACD_Accela.git
-   cd AACD_Accela
+   git clone https://github.com/alexpietro2007/Acessa_Brasil.git
+   cd Acessa_Brasil
 2. **Instale as dependências do backend**
    ```bash
       cd backend
